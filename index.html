@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Avanzada de Límites</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #f0f4ff, #d9e8ff);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        header {
+            background: #0057b7;
+            color: white;
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+        }
+        main {
+            padding: 20px;
+            width: 90%;
+            max-width: 800px;
+        }
+        input, button {
+            padding: 10px;
+            font-size: 16px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #0057b7;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #004494;
+        }
+        #resultado {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+        #plot {
+            margin-top: 30px;
+            width: 100%;
+            height: 500px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Calculadora Avanzada de Límites (Math.js)</h1>
+    </header>
+    <main>
+        <p>Ingrese una función f(x) y un punto x=a:</p>
+        <input id="funcion" type="text" placeholder="Ej: x^2+3*x+2">
+        <input id="punto" type="number" placeholder="Ej: 2">
+        <button onclick="calcularLimite()">Calcular</button>
+
+        <div id="resultado"></div>
+        <div id="plot"></div>
+    </main>
+
+    <script>
+        function calcularLimite() {
+            let f_input = document.getElementById("funcion").value.trim();
+            let a = parseFloat(document.getElementById("punto").value.trim());
+
+            if (!f_input || isNaN(a)) {
+                alert("Por favor ingresa una función y un punto válidos.");
+                return;
+            }
+
+            let f;
+            try {
+                f = math.parse(f_input).compile();
+            } catch (err) {
+                alert("Función no válida.");
+                return;
+            }
+
+            // Aproximar límites
+            let delta = 1e-6;
+            let lim_izq = f.evaluate({x: a - delta});
+            let lim_der = f.evaluate({x: a + delta});
+
+            let limite = (lim_izq + lim_der) / 2;
+
+            document.getElementById("resultado").innerHTML = `
+                <b>Límite aproximado en x=${a}:</b> ${limite} <br>
+                <b>Límite izquierdo:</b> ${lim_izq} <br>
+                <b>Límite derecho:</b> ${lim_der}
+            `;
+
+            // Graficar
+            let x_vals = [];
+            let y_vals = [];
+            let start = a - 5;
+            let end = a + 5;
+
+            for (let x = start; x <= end; x += 0.1) {
+                x_vals.push(x);
+                try {
+                    y_vals.push(f.evaluate({x: x}));
+                } catch {
+                    y_vals.push(NaN);
+                }
+            }
+
+            let trace = {
+                x: x_vals,
+                y: y_vals,
+                mode: "lines",
+                name: "f(x)",
+                line: {color: '#0057b7'}
+            };
+
+            let layout = {
+                title: "Gráfica de la función",
+                shapes: [{
+                    type: 'line',
+                    x0: a, x1: a,
+                    y0: Math.min(...y_vals),
+                    y1: Math.max(...y_vals),
+                    line: {color: 'red', width: 2, dash: 'dot'}
+                }],
+                xaxis: { title: "x" },
+                yaxis: { title: "f(x)" }
+            };
+
+            Plotly.newPlot("plot", [trace], layout);
+        }
+    </script>
+</body>
+</html>
